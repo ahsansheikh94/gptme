@@ -675,27 +675,28 @@ def memory_supersede(old_name: str, new_name: str, scope: str | None):
 @click.argument("name")
 @click.option("--scope", help="Root containing the entry (default: search all).")
 @click.option("-y", "--yes", is_flag=True, help="Delete without asking.")
-def memory_delete(name: str, scope: str | None, yes: bool):
+def memory_delete(name: str, scope: str | None, yes: bool) -> None:
     """Forget an entry: delete its file and its line in the index.
 
     Use ``supersede`` instead when a new entry replaces it and the old one
     should stay readable.
     """
     from ..memory.schema import MemoryParseError  # fmt: skip
+    from ..tools.memory import _printable  # fmt: skip
 
     store = _store()
     try:
         entry = store.find_exact(name, scope=scope)
-        click.echo(f"{_clean(entry.name)}  — {_clean(entry.description)}")
+        click.echo(f"{_printable(entry.name)}  — {_printable(entry.description)}")
         # A file name from a repository is untrusted text too.
-        path = _clean(str(entry.path))
+        path = _printable(str(entry.path))
         if not yes:
             click.confirm(f"Delete {path}?", abort=True)
         store.delete(entry)
     except KeyError as e:
-        raise click.ClickException(str(e.args[0])) from e
+        raise click.ClickException(_printable(str(e.args[0]))) from e
     except (OSError, ValueError, MemoryParseError) as e:
-        raise click.ClickException(_clean(str(e))) from e
+        raise click.ClickException(_printable(str(e))) from e
     click.echo(f"Deleted {path}")
 
 

@@ -232,6 +232,22 @@ def test_delete_prints_no_terminal_controls_from_a_file_name(roots):
     assert "\x1b" not in result.output
 
 
+def test_delete_escapes_bidi_and_zero_width_in_the_prompt(
+    roots: tuple[Path, Path],
+) -> None:
+    path = save(roots[0], "note")
+    hostile = path.rename(path.with_name("note\u202e\u200bgnp.md"))
+
+    result = run("delete", "note", input="n\n")
+
+    assert hostile.exists()
+    assert "Delete " in result.output
+    assert "\u202e" not in result.output
+    assert "\u200b" not in result.output
+    assert "\\u202e" in result.output
+    assert "\\u200b" in result.output
+
+
 def test_save_updates_legacy_ascii_slug_by_source_name(roots):
     root = roots[0]
     root.mkdir(parents=True, exist_ok=True)
